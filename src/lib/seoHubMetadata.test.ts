@@ -15,7 +15,7 @@ test("recurring weekday metadata omits the year and answers the query directly",
   const metadata = buildSeoHubLandingMetadata(event, targetDate, countdown);
   const lead = getSeoHubLandingLead(event, targetDate, countdown);
 
-  assert.equal(metadata.title, "How Many Days Until Friday? | Live Countdown");
+  assert.match(String(metadata.title), /^How Many Days Until Friday\?.*Next 6 Fridays/);
   assert.equal(String(metadata.description).startsWith("Friday is in 6 days."), true);
   assert.equal(lead.includes("Friday, August 21, 2026"), true);
 });

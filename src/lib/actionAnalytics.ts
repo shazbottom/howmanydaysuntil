@@ -3,7 +3,7 @@
 import { track } from "@vercel/analytics";
 import type { CalculatorKind } from "./calculatorPages";
 
-type Action = "calculation" | "calendar_google" | "calendar_download" | "countdown_saved" | "widget_copy" | "tool_followthrough" | "calculation_link_copy";
+type Action = "calculation" | "calendar_google" | "calendar_download" | "countdown_saved" | "widget_copy" | "tool_followthrough" | "calculation_link_copy" | "friday_mark_busy";
 
 export interface ActionContext {
   surface: "home" | "countdown" | "calculator";

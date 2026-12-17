@@ -41,6 +41,9 @@ export function getSeoHubLandingLead(
     );
   }
 
+  if (event.slug === "friday") {
+    return `${getTimingSentence(event, countdown)} ${formatFullDate(targetDate, "en-US")}. Pick a date to see how many Fridays you have free.`;
+  }
   return `${getTimingSentence(event, countdown)} The next occurrence falls on ${formatFullDate(
     targetDate,
     "en-US",
@@ -53,8 +56,12 @@ export function buildSeoHubLandingMetadata(
   countdown: CountdownResult,
 ): Metadata {
   const eventLabel = getEventLabel(event, targetDate);
-  const title = `How Many Days Until ${eventLabel}? | Live Countdown`;
-  const description = isRecurringEvent(event)
+  const title = event.slug === "friday"
+    ? "How Many Days Until Friday? Next 6 Fridays & Date Planner"
+    : `How Many Days Until ${eventLabel}? | Live Countdown`;
+  const description = event.slug === "friday"
+    ? `${getTimingSentence(event, countdown)} See the next six Fridays, count Fridays until a date you choose and mark the ones you're busy.`
+    : isRecurringEvent(event)
     ? `${getTimingSentence(event, countdown)} See the next date and live countdown, then compare business days using a selected holiday calendar.`
     : `${countdown.daysRemaining} days until ${eventLabel}, on ${formatFullDate(targetDate, "en-US")}. See the live countdown and compare business-day estimates.`;
   const canonicalPath = getSeoLandingPath(event.slug);

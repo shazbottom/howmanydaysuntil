@@ -4,7 +4,8 @@ import { CountdownLinkList } from "../../components/CountdownLinkList";
 import { SeoHubFactsSection } from "../../components/SeoHubFactsSection";
 import { SeoCountdownPage } from "../../components/SeoCountdownPage";
 import { getCountdownClusterButtonsForEvent } from "../../lib/countdownClusters";
-import { getCountdownActions } from "../../lib/countdownActions";
+import { formatActionDate, getCountdownActions } from "../../lib/countdownActions";
+import { FridayDatePicker } from "../../components/FridayDatePicker";
 import { getSeoHubFacts } from "../../lib/seoHubFacts";
 import {
   getSeoHubOccurrenceRows,
@@ -71,6 +72,7 @@ export async function generateMetadata({
 }
 
 export default async function LandingPage({ params }: LandingPageProps) {
+  const now = new Date();
   const { landing } = await params;
   const event = findSeoLandingEventByLandingSlug(landing);
 
@@ -78,7 +80,7 @@ export default async function LandingPage({ params }: LandingPageProps) {
     notFound();
   }
 
-  const resolvedCountdown = resolveSeoHubEventCountdown(event.slug);
+  const resolvedCountdown = resolveSeoHubEventCountdown(event.slug, now);
 
   if (!resolvedCountdown) {
     notFound();
@@ -90,9 +92,15 @@ export default async function LandingPage({ params }: LandingPageProps) {
   const currentPath = getSeoLandingPath(event.slug);
   const occurrenceRows = getSeoHubOccurrenceRows(event, new Date());
   const recurringDateRows =
-    event.slug === "friday" ? getSeoHubRecurringDateRows(event, new Date()) : [];
+    event.slug === "friday" ? getSeoHubRecurringDateRows(event, now) : [];
   const factSet = getSeoHubFacts(event.slug);
   const clusterButtons = getCountdownClusterButtonsForEvent(event.slug);
+  if (event.slug === "friday") {
+    clusterButtons.push(
+      { href: "/fridays-until-summer", label: "Fridays until summer" },
+      { href: "/fridays-until-christmas", label: "Fridays until Christmas" },
+    );
+  }
   const eyebrow =
     event.category === "year"
       ? "Year countdown"
@@ -119,6 +127,15 @@ export default async function LandingPage({ params }: LandingPageProps) {
       title={`How many days until ${event.name}?`}
       lead={lead}
       countdownLabel={event.name}
+      countdownTimeZone={event.slug === "friday" ? Intl.DateTimeFormat().resolvedOptions().timeZone : undefined}
+      countdownAside={event.slug === "friday" ? (
+        <div id="friday-planner" className="scroll-mt-5">
+          <FridayDatePicker key={formatActionDate(now)} today={formatActionDate(now)} />
+        </div>
+      ) : undefined}
+      countdownControls={event.slug === "friday" ? (
+        <a href="#friday-planner" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4 xl:hidden">Count Fridays until your date ↓</a>
+      ) : undefined}
       countdown={countdown}
       cardActionLinks={clusterButtons}
       calendarPath={currentPath}

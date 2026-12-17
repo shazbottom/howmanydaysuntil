@@ -188,7 +188,7 @@ function getClusterEventName(slug: string): string {
 }
 
 function buildClusterTitle(definition: CountdownClusterDefinition, event: SeoHubEventDefinition): string {
-  return `How many ${getClusterDisplayLabel(definition.kind).toLowerCase()} until ${event.name}?`;
+  return `How many ${definition.kind === "fridays" ? "Fridays" : "weekends"} until ${event.name}?`;
 }
 
 export function getCountdownClusterLinksForEvent(eventSlug: string): CountdownClusterLink[] {
@@ -257,9 +257,16 @@ export function buildCountdownClusterMetadata(
 
   const targetYear = pageData.isExplicitSummer ? targetDate.getUTCFullYear() : targetDate.getFullYear();
   const countNoun = getClusterCountNoun(pageData.definition.kind, count);
-  const description = `There are ${count.toLocaleString("en-GB")} ${countNoun.toLowerCase()} until ${event.name} ${targetYear}. Track the countdown to ${pageData.isExplicitSummer ? formatSummerUtcDate(targetDate) : formatFullDate(targetDate, "en-US")}.${event.slug === "summer" ? ` ${summerSelectionLabel(selection)}.` : ""}`;
+  const fridayDescription = count === 0
+    ? `No Fridays remain through ${event.name} ${targetYear}. See the event date and upcoming Friday counts.`
+    : `See every Friday through ${event.name} ${targetYear}. Mark busy dates to count your free Fridays.${event.slug === "summer" ? " Choose your hemisphere and summer start date." : " Includes the event day if it falls on a Friday."}`;
+  const description = pageData.definition.kind === "fridays"
+    ? fridayDescription
+    : `There are ${count.toLocaleString("en-GB")} ${countNoun.toLowerCase()} until ${event.name} ${targetYear}. Track the countdown to ${pageData.isExplicitSummer ? formatSummerUtcDate(targetDate) : formatFullDate(targetDate, "en-US")}.${event.slug === "summer" ? ` ${summerSelectionLabel(selection)}.` : ""}`;
   const queryNoun = getClusterDisplayLabel(pageData.definition.kind);
-  const resultTitle = `How Many ${queryNoun} Until ${event.name}? ${count.toLocaleString(
+  const resultTitle = pageData.definition.kind === "fridays"
+    ? `How Many Fridays Until ${event.name} ${targetYear}? ${count ? "Dates & Planner" : "0 Left"}`
+    : `How Many ${queryNoun} Until ${event.name}? ${count.toLocaleString(
     "en-GB",
   )} ${countNoun} Left`;
 
@@ -314,7 +321,12 @@ export function getCountdownClusterPageData(
   const clusterLabel = `${getClusterDisplayLabel(definition.kind)} until ${isExplicitSummer ? summerSelectionLabel(selection) : event.name}`;
   const title = buildClusterTitle(definition, event);
   const canonicalPath = `/${definition.slug}`;
-  const lead = `There are ${count.toLocaleString("en-GB")} ${countNoun.toLowerCase()} left until ${event.name}, on ${dateLabel(targetDate)}${isExplicitSummer ? " (UTC)" : ""}.`;
+  const includesTarget = countingTarget.getDay() === FRIDAY_WEEKDAY;
+  const lead = definition.kind === "fridays"
+    ? `${count} ${countNoun} left through ${dateLabel(targetDate)}${isExplicitSummer ? " (UTC)" : ""}.` +
+      (includesTarget ? ` That includes ${event.name} itself. ${count - 1} ${getClusterCountNoun("fridays", count - 1)} before it.` : "") +
+      (countingNow.getDay() === FRIDAY_WEEKDAY ? " Today counts." : "")
+    : `There are ${count.toLocaleString("en-GB")} ${countNoun.toLowerCase()} left until ${event.name}, on ${dateLabel(targetDate)}${isExplicitSummer ? " (UTC)" : ""}.`;
   const detailLine = `until ${dateLabel(targetDate)}${isExplicitSummer ? " (UTC)" : ""}`;
   const occurrenceTargets = selectedTargets?.map((date) => ({ year: date.getUTCFullYear(), date })) ?? getSeoHubOccurrenceTargets(event, now, 5);
   const yearRows: CountdownClusterYearRow[] = occurrenceTargets.map((row) => ({
@@ -324,12 +336,13 @@ export function getCountdownClusterPageData(
   }));
 
   const relatedLinks: CountdownClusterLink[] = [];
-  const remainingFridays: Array<{ href: string | null; label: string }> = [];
+  const remainingFridays: Array<{ date: string; href: string | null; label: string }> = [];
   if (definition.kind === "fridays") {
     const cursor = startOfLocalDay(countingNow);
     cursor.setDate(cursor.getDate() + (FRIDAY_WEEKDAY - cursor.getDay() + 7) % 7);
     while (cursor <= countingTarget) {
       remainingFridays.push({
+        date: formatActionDate(cursor),
         href: isExactDateInRolloutRange(cursor, now) ? `/days-until/date/${formatActionDate(cursor).replaceAll("-", "/")}` : null,
         label: formatFullDate(cursor, "en-US"),
       });
@@ -355,6 +368,15 @@ export function getCountdownClusterPageData(
   const query = event.slug === "summer" ? summerSelectionQuery(selection) : "";
   if (query) {
     for (const link of [...relatedLinks, ...cardActionLinks]) link.href += query;
+  }
+  if (definition.kind === "fridays" && !query) {
+    relatedLinks.push({ href: "/days-until-friday#friday-planner", label: "Count Fridays until your own date" });
+    for (const slug of ["summer", "christmas", "new-year"]) {
+      if (slug !== event.slug) relatedLinks.push({
+        href: `/fridays-until-${slug}`,
+        label: `Fridays until ${getClusterEventName(`fridays-until-${slug}`)}`,
+      });
+    }
   }
 
   return {

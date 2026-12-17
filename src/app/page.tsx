@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { Brand } from "../components/Brand";
 import { CalendarExportMenu } from "../components/CalendarExportMenu";
 import { CalculatorNavButton } from "../components/CalculatorNavButton";
@@ -59,7 +59,6 @@ const PLANNING_TOOL_LINKS: CountdownLinkItem[] = [
   { href: "/fridays-left-this-year", label: "Fridays left this year" },
   { href: "/weekends-left-this-year", label: "Weekends left this year" },
   { href: "/working-days-left-this-year", label: "Working days left this year" },
-  { href: "/fridays-until-summer", label: "How many Fridays until summer?" },
   { href: "/countdown-widget", label: "Build a countdown widget" },
   { href: "/calendar-days-vs-business-days", label: "Calendar days vs business days" },
   { href: "/how-leap-years-affect-date-calculations", label: "How leap years affect dates" },
@@ -292,11 +291,10 @@ function getNearestMajorEventLink(now: Date): CountdownLinkItem | null {
 }
 
 function getComingUpSoonLinks(now: Date): CountdownLinkItem[] {
-  const nextYear = getNextYearDate();
+  const nextYear = getNextYearDate(now);
   const nearestMajorEvent = getNearestMajorEventLink(now);
 
   const links: CountdownLinkItem[] = [
-    { href: "/days-until-friday", label: "Days until Friday" },
     { href: "/days-until-weekend", label: "Days until the weekend" },
     {
       href: `/days-until-${nextYear.getFullYear()}`,
@@ -374,15 +372,21 @@ function HomepageEditorialSection() {
   );
 }
 
+const subscribeToHydration = () => () => {};
+
 export default function Home() {
-  const defaultHomepageState = useMemo(() => getDefaultHomepageState(), []);
-  const [query, setQuery] = useState(defaultHomepageState.inputValue);
-  const [resolvedState, setResolvedState] = useState<ResolvedCountdownState | null>(
-    defaultHomepageState,
+  // Keep the prerender and first client render identical across dates and time zones.
+  const hydrated = useSyncExternalStore(subscribeToHydration, () => true, () => false);
+  const homepageNow = useMemo(() => hydrated ? new Date() : null, [hydrated]);
+  const defaultHomepageState = useMemo(
+    () => homepageNow ? getDefaultHomepageState(homepageNow) : null,
+    [homepageNow],
   );
+  const [query, setQuery] = useState("Christmas");
+  const [selection, setResolvedState] = useState<ResolvedCountdownState | null>();
+  const resolvedState = selection === undefined ? defaultHomepageState : selection;
   const [error, setError] = useState<string | null>(null);
-  const homepageNow = useMemo(() => new Date(), []);
-  const comingUpSoonLinks = useMemo(() => getComingUpSoonLinks(homepageNow), [homepageNow]);
+  const comingUpSoonLinks = useMemo(() => homepageNow ? getComingUpSoonLinks(homepageNow) : [], [homepageNow]);
   const showChristmasFlyby = resolvedState?.selectedSlug === "christmas";
   const selectedFactSet = useMemo(
     () => getSeoHubFacts(resolvedState?.selectedSlug ?? ""),
@@ -458,6 +462,11 @@ export default function Home() {
               variant="preview"
             />
           </div>
+          <nav aria-label="Friday planners" className="mt-3 flex flex-wrap items-center justify-center gap-x-4 text-sm font-medium">
+            <Link className="py-3 underline underline-offset-4" href="/days-until-friday">Days until Friday</Link>
+            <Link className="py-3 underline underline-offset-4" href="/fridays-until-summer">Fridays until summer</Link>
+            <Link className="py-3 underline underline-offset-4" href="/fridays-until-christmas">Fridays until Christmas</Link>
+          </nav>
           <p role="status" aria-atomic="true" className="sr-only">
             {resolvedState
               ? `${resolvedState.label}: ${resolvedState.countdown.daysRemaining} days remaining.`

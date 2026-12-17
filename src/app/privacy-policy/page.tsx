@@ -71,6 +71,7 @@ export default function PrivacyPolicyPage() {
       <p>The site may store information in your browser, including:</p>
       <ul>
         <li>theme preference</li>
+        <li>Fridays you mark as busy in the planner</li>
         <li>saved countdown references</li>
       </ul>
       <p>
@@ -81,7 +82,7 @@ export default function PrivacyPolicyPage() {
       <h2>Custom countdowns</h2>
       <p>
         If you create a custom countdown, the countdown title, date, and generated slug may be
-        stored using the site's server-side storage provider so the countdown page can be viewed
+        stored using the site&apos;s server-side storage provider so the countdown page can be viewed
         later.
       </p>
 
@@ -111,12 +112,12 @@ export default function PrivacyPolicyPage() {
       <h2>Your choices</h2>
       <p>You can:</p>
       <ul>
-        <li>clear your browser's local storage and cookies</li>
+        <li>clear your browser&apos;s local storage and cookies</li>
         <li>use browser privacy controls or ad settings provided by third parties</li>
         <li>choose not to create custom countdowns if you do not want them stored</li>
       </ul>
 
-      <h2>Children's privacy</h2>
+      <h2>Children&apos;s privacy</h2>
       <p>
         DaysUntil is a general audience website and is not intended to knowingly collect personal
         information from children in violation of applicable law.

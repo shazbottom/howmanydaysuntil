@@ -3,6 +3,13 @@ import test from "node:test";
 import { getCountdownClusterDefinitions, getCountdownClusterPageData } from "./countdownClusters";
 import { getOccurrenceHeading } from "./seoHubPageContent";
 
+test("Christmas on a Friday distinguishes Fridays before it from the inclusive count", () => {
+  const page = getCountdownClusterPageData("fridays-until-christmas", new Date(2026, 11, 18, 15))!;
+  assert.deepEqual(page.remainingFridays.map(row => row.date), ["2026-12-18", "2026-12-25"]);
+  assert.match(page.lead, /1 Friday before it/);
+  assert.match(page.lead, /Today counts/);
+});
+
 test("cluster first occurrence uses the same baseline as the headline", () => {
   for (const now of [new Date(2026, 8, 18, 12), new Date(2026, 11, 25, 12), new Date(2026, 8, 20, 12)]) {
     for (const definition of getCountdownClusterDefinitions()) {

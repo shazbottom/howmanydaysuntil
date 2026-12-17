@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import { FridayTracker } from "./FridayTracker";
 import { getCountdownActions } from "../lib/countdownActions";
 import { CountdownLinkList } from "./CountdownLinkList";
 import { SeoCountdownPage } from "./SeoCountdownPage";
@@ -82,8 +83,16 @@ export function CountdownClusterPage({ slug, searchParams = {} }: { slug: string
       countdownPrimaryValue={count}
       countdownPrimaryUnitLabel={unitLabel}
       countdownDetailLine={detailLine}
-      countdownTimeZone={pageData.isExplicitSummer ? "UTC" : undefined}
-      countdownControls={isSummer ? <SummerSeasonControls key={pageData.selectedPath} selection={selection} path={canonicalPath} /> : undefined}
+      countdownTimeZone={pageData.isExplicitSummer ? "UTC" : definition.kind === "fridays" ? Intl.DateTimeFormat().resolvedOptions().timeZone : undefined}
+      countdownControls={isSummer || pageData.remainingFridays.length ? <>
+        {isSummer && <SummerSeasonControls key={pageData.selectedPath} selection={selection} path={canonicalPath} />}
+        {pageData.remainingFridays.length > 0 && <a href="#friday-planner" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4 xl:hidden">See dates &amp; mark busy Fridays ↓</a>}
+      </> : undefined}
+      countdownAside={pageData.remainingFridays.length ? (
+        <div id="friday-planner" className="scroll-mt-5">
+          <FridayTracker dates={pageData.remainingFridays.map(row => row.date)} eventName={event.name} />
+        </div>
+      ) : undefined}
       actionDateOverride={pageData.actionDate}
       calendarEventOverride={calendarEvent}
       cardActionLinks={cardActionLinks}
